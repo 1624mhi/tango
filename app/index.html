@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<title>単語帳</title>
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="単語帳">
+<meta name="theme-color" content="#f6f5f2">
+<link rel="preconnect" href="https://script.google.com">
+<link rel="preconnect" href="https://script.googleusercontent.com">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>
+/* 色・角丸・カードは家計簿に合わせる */
+:root{color-scheme:light dark;--bg:#f6f5f2;--card:#fff;--ink:#1f1f1d;--quiet:#6b6a66;--line:#e4e2dc;--accent:#2f6f5e;--onacc:#fff;--soft:#e3efe9;--warn:#a85609;--warnsoft:#fbeedd;--bad:#b3261e;--badsoft:#f9e2df;--chip:#efede8}
+@media(prefers-color-scheme:dark){:root{--bg:#161615;--card:#22221f;--ink:#f0efeb;--quiet:#a3a19b;--line:#34332f;--accent:#6cc1a6;--onacc:#10231d;--soft:#1f3530;--warn:#f0a24f;--warnsoft:#3a2a17;--bad:#f2867d;--badsoft:#3d201d;--chip:#2d2c29}}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif;overflow-x:clip}
+#app{height:100%;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)}
+main{flex:1;overflow-y:auto;min-height:0}.in{max-width:520px;margin:auto;padding:12px 16px 48px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:12px}
+h1{font-size:22px;line-height:1.3;margin:0 0 6px}h2{font-size:15px;margin:0 0 10px}p{margin:0 0 10px}
+.sub{color:var(--quiet);font-size:13px}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;border:0;background:var(--chip);border-radius:12px;padding:8px 14px;touch-action:manipulation}
+button:disabled{opacity:.45;cursor:default}:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.go{display:block;width:100%;min-height:52px;font-size:17px;font-weight:600;background:var(--accent);color:var(--onacc)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.tabs{width:calc(100% - 32px);max-width:488px;margin:12px auto 0;display:flex;gap:4px;background:var(--chip);border-radius:12px;padding:4px}
+.tabs button{flex:1;border-radius:9px;background:none;color:var(--quiet);font-weight:600;padding:8px 4px}
+.tabs [aria-current=page],.tabs [aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px #00000014}
+.card .tabs{width:100%;margin:0 0 14px}
+.n{font-size:52px;font-weight:700;letter-spacing:-.02em;line-height:1.1;font-variant-numeric:tabular-nums}.n small{font-size:17px;margin-left:4px;letter-spacing:0}
+.bars>div{display:grid;grid-template-columns:5em 1fr 3em;gap:10px;align-items:center;margin:6px 0}
+.bars span+span{background:var(--chip);border-radius:99px;overflow:hidden}.bars i{display:block;height:8px;background:var(--accent)}.bars b{text-align:right;font-variant-numeric:tabular-nums}
+.num{width:92px;text-align:center}
+input,textarea{width:100%;font-size:16px;padding:10px 12px;min-height:44px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
+#study{flex:1;display:flex;flex-direction:column;min-height:0}
+.top{display:flex;align-items:center;gap:8px;padding:8px 12px}.top button{background:none;padding:8px 10px;color:var(--quiet)}.top b{flex:1;text-align:center}
+.prog{height:8px;margin:0 16px;background:var(--chip);border-radius:99px;overflow:hidden}.prog i{display:block;height:100%;background:var(--accent);transition:width .2s}
+.q{flex:0 0 36%;overflow:auto;padding:12px 22px;display:flex;flex-direction:column;align-items:center;justify-content:safe center;text-align:center}
+.en{font-size:clamp(32px,10vw,52px);line-height:1.15;font-weight:700;overflow-wrap:anywhere}.jq{font-size:clamp(21px,6vw,30px);line-height:1.4;font-weight:700}
+.a{flex:1;position:relative;overflow:hidden;background:var(--card);border:1px solid var(--line);border-radius:16px;margin:0 auto;width:calc(100% - 28px);max-width:680px}
+.ans{height:100%;overflow:auto;padding:20px}.ans .m{font-size:23px;line-height:1.45;font-weight:700;margin-bottom:12px}.ans .en{font-size:34px;margin-bottom:4px}
+.ex{font-size:17px;margin:14px 0 2px}
+.sheet{position:absolute;inset:0;width:100%;height:100%;border-radius:0;background:#2f6f5e;color:#fff;font-size:17px;font-weight:600;transition:transform .22s ease-in}
+.off .sheet{transform:translateY(102%);visibility:hidden;transition:transform .22s ease-in,visibility 0s .22s}
+.act{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:12px 14px calc(12px + env(safe-area-inset-bottom));max-width:708px;width:100%;margin:0 auto}
+.act button{min-height:66px;font-size:18px;font-weight:700}.no{background:var(--warnsoft);color:var(--warn)}.yes{background:var(--accent);color:var(--onacc)}
+.try{width:min(100%,360px);margin-top:14px}.try input{text-align:center;font-size:20px;background:var(--card)}
+.good{color:var(--accent);font-weight:700}.flag{color:var(--bad)!important;font-weight:600}
+.toast{position:fixed;left:16px;right:16px;top:calc(68px + env(safe-area-inset-top));margin:auto;max-width:420px;background:var(--ink);color:var(--bg);padding:11px 16px;border-radius:12px;text-align:center;font-weight:600;z-index:60;pointer-events:none}
+.warn{background:var(--warnsoft);padding:10px 12px;border-radius:12px;margin:0 0 12px;font-size:14px}
+.w{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 12px;width:100%;text-align:left;background:none;border-top:1px solid var(--line);border-radius:0;padding:9px 0}
+.w b{font-size:16px;overflow-wrap:anywhere}.w span{font-size:13px;color:var(--quiet)}.w .ja{grid-column:1/-1;color:var(--ink);font-size:14px}
+.job .row{justify-content:space-between}
+dialog{border:0;border-radius:16px;background:var(--card);color:var(--ink);width:min(520px,calc(100% - 24px));max-height:90%;padding:18px}dialog::backdrop{background:#0008}
+label.f{display:block;font-size:13px;color:var(--quiet);margin-bottom:10px}label.f>*{color:var(--ink);display:block}
+.connect{position:fixed;inset:0;background:var(--bg);z-index:50;display:flex;align-items:center;justify-content:center;padding:16px}.connect .card{max-width:460px;width:100%}
+.relink{display:block;margin:0 auto;background:none;color:var(--quiet);font-size:12px;text-decoration:underline}
+@media(max-height:520px){.act button{min-height:48px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<div id="app"><nav id="nav" class="tabs" aria-label="メニュー"><button data-a="go" data-v="home">覚える</button><button data-a="go" data-v="add">単語を増やす</button><button data-a="go" data-v="list">単語一覧</button></nav><main id="main"></main><section id="study" hidden></section></div>
+<div class="toast" id="toast" role="status" hidden></div>
+<dialog id="dlg"></dialog>
+<script>
+{
+/* 作りは家計簿と同じ: データの本体はスプレッドシート。端末には、すぐ開くための写しと、まだ送れていない分をしまう。
+ 単語 words[id]={id,en,ja,pos,pron,ex,exja,note,no,unsure,at,i,del,u}
+ 記録 recs[id|向き]={id,k,l:段階,d:次に出す日,m:今日まちがえた回数,t:最後に答えた日,n:初めて覚えた日,u:更新}  向き f=英→意味 b=意味→英 */
+const GAPS=[1,3,7,14,30,60,120];              // 段階ごとの、次に出すまでの日数
+const today=()=>{const n=new Date();return Math.floor((n.getTime()-n.getTimezoneOffset()*6e4-4*36e5)/864e5)}; // 朝4時で日付が変わる
+const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>`&#${c.charCodeAt()};`);
+const iso=n=>n==null?'':new Date(n*864e5).toISOString().slice(0,10),num=s=>{const t=Date.parse(s+'T00:00:00Z');return isNaN(t)?null:t/864e5};
+const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}}};
+const empty=()=>({words:{},recs:{},set:null});
+let D=store.get('tg-data',empty()),Q=store.get('tg-queue',empty()),set={},words=[],byId=new Map(),dir='f',view='home',demo=null,cur=null,flipped=false,typed='',lastRound=0,undo=null,jobs=[],q='',only=false,shown=100,netErr='',loaded=!!store.get('tg-ok',false);
+
+/* ----- スプレッドシートとのやりとり ----- */
+const API={get:()=>store.get('tg-api',null),set:v=>store.set('tg-api',v)};
+async function callApi(conf,fn,args,ms=30000){
+  const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);
+  try{ // text/plain にすると事前確認(CORS preflight)なしで Apps Script に届く
+    const res=await fetch(conf.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({key:conf.key,fn,args}),redirect:'follow',signal:c.signal});
+    let out;const x=await res.text();try{out=JSON.parse(x)}catch{throw Object.assign(Error('URLが違うか、デプロイのアクセスが「全員」になっていません'),{server:true})}
+    if(!out.ok)throw Object.assign(Error(out.error),{server:true});return out.result;
+  }finally{clearTimeout(t)}
+}
+const errMsg=e=>e?.server?e.message:navigator.onLine===false?'電波がありません。つながる場所でもう一度試してください。':'つながりませんでした。少し待ってから試してください。';
+const waiting=()=>Object.keys(Q.words).length+Object.keys(Q.recs).length+(Q.set?1:0);
+function keep(){const a=store.set('tg-queue',Q),b=store.set('tg-data',D);if(!a||!b)netErr='端末の空きが足りず、控えを残せません。通信がある場所で使ってください。'}
+let timer,sending=null,edits=0;
+function later(){clearTimeout(timer);timer=setTimeout(send,1200)}
+async function send(){
+  clearTimeout(timer);if(sending)return sending;const conf=API.get();if(!conf||!waiting())return;
+  const s=JSON.parse(JSON.stringify(Q)),ws=Object.values(s.words).slice(0,400),rs=Object.values(s.recs).slice(0,1500);
+  sending=(async()=>{try{
+    await callApi(conf,'sync',[{words:ws,recs:rs,set:s.set}],60000);
+    for(const w of ws)if(Q.words[w.id]?.u==w.u)delete Q.words[w.id];
+    for(const p of rs){const k=p.id+'|'+p.k;if(Q.recs[k]?.u==p.u)delete Q.recs[k]}
+    if(JSON.stringify(Q.set)==JSON.stringify(s.set))Q.set=null;
+    netErr='';keep();return true;
+  }catch(e){netErr=errMsg(e);return false}})();
+  const ok=await sending;sending=null;if(ok&&waiting())return send();if(view=='home'||!ok&&view!='study')render();return ok;
+}
+let loading=false;
+async function pull(){
+  const conf=API.get();if(!conf||loading||demo)return;loading=true;
+  try{
+    if(waiting()&&await send()===false)return;
+    const at=edits,r=await callApi(conf,'load',[]);
+    const N={words:{},recs:{},set:r.set};
+    for(const w of r.words)N.words[w.id]=w;
+    for(const p of r.recs)N.recs[p.id+'|'+p.k]=p;
+    if(at!=edits||waiting())for(const t of['words','recs'])for(const k in D[t])if(!N[t][k]||N[t][k].u<D[t][k].u)N[t][k]=D[t][k]; // 読み込み中に答えた分を消さない
+    if(Q.set)N.set={...N.set,...Q.set};
+    D=N;netErr='';loaded=true;store.set('tg-ok',true);keep();changed();
+  }catch(e){netErr=errMsg(e);if(e.server&&/合言葉/.test(e.message))showConnect(e.message);else if(view!='study')render()}
+  finally{loading=false}
+}
+function saveWord(w){edits++;const{f,b,...x}=w;x.u=Date.now();D.words[x.id]=Q.words[x.id]=x}
+function saveSet(x){edits++;D.set={...D.set,...x,extra:{...D.set?.extra,...x.extra}};Q.set={...Q.set,...x,extra:D.set.extra};done()}
+function done(){keep();rebuild();later()}
+
+function rebuild(){
+  if(demo){words=demo;byId=new Map(words.map(w=>[w.id,w]));return}
+  set={perDay:100,...D.set};
+  const rec=(id,k)=>{const p=D.recs[id+'|'+k],d=p?.d?num(p.d):null;return d==null?null:{l:p.l,d,m:p.m,t:num(p.t),n:num(p.n)}};
+  words=Object.values(D.words).filter(w=>!w.del).map(w=>({...w,f:rec(w.id,'f'),b:rec(w.id,'b')}));
+  words.sort((x,y)=>(x.no||1e9)-(y.no||1e9)||x.at-y.at||x.i-y.i);byId=new Map(words.map(w=>[w.id,w]));
+}
+
+/* ----- 今日出す単語：周回は「今日まちがえた回数+1」で決まる ----- */
+function plan(k=dir,T=today()){
+  const rev=[],fresh=[];let started=0,done=0;
+  for(const w of words){const p=w[k];
+    if(!p){if(k=='f'||(w.f&&!w.f.m))fresh.push(w);continue}
+    if(p.n==T)started++;
+    if(p.m>0||p.d<=T)rev.push(w);else if(p.t==T)done++;
+  }
+  const extra=set.extra?.[k]?.day==T?set.extra[k].n:0;
+  const nw=fresh.slice(0,Math.max(0,(demo?99:set.perDay)+extra-started));
+  const rd=w=>w[k]&&w[k].t==T?w[k].m+1:1;
+  const all=[...rev,...nw],round=all.length?Math.min(...all.map(rd)):0;
+  return{all,round,queue:all.filter(w=>rd(w)==round).sort((x,y)=>(round>1?0:(x[k]?0:1)-(y[k]?0:1))),rev:rev.length,nw:nw.length,done,more:fresh.length-nw.length};
+}
+function grade(p,ok,T=today()){
+  const n=p?.n??T;
+  if(!ok)return{l:0,d:T,m:(p&&p.t==T?p.m:0)+1,t:T,n};
+  const l=p?.m?0:p?Math.min(p.l+1,GAPS.length-1):1;    // まちがえた単語は翌日、初見で分かった単語は3日後
+  return{l,d:T+GAPS[l],m:0,t:T,n};
+}
+function put(w,k,p){if(demo){w[k]=p;return}edits++;const x={id:w.id,k,l:p?.l??0,d:iso(p?.d),m:p?.m??0,t:iso(p?.t),n:iso(p?.n),u:Date.now()};D.recs[w.id+'|'+k]=Q.recs[w.id+'|'+k]=x;w[k]=p||null;keepSoon();later()}
+let kt;function keepSoon(){store.set('tg-queue',Q);clearTimeout(kt);kt=setTimeout(keep,600)}
+function answer(ok){
+  const w=byId.get(cur);if(!w||!flipped)return;
+  undo={id:w.id,k:dir,p:w[dir]};put(w,dir,grade(w[dir],ok));next();
+}
+function next(id){
+  const P=plan();cur=id||P.queue[0]?.id||null;flipped=false;typed='';
+  if(P.round>1&&P.round>lastRound&&cur&&!id)toast(`ここから${P.round}周目。覚えてない${P.queue.length}語だけ出ます`);
+  lastRound=P.round;drawStudy();
+}
+
+/* ----- 画面 ----- */
+let tt;function toast(s){const t=$('#toast');t.textContent=s;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,2600)}
+const note=()=>netErr?`<div class="warn">${esc(netErr)}${waiting()?'<br>答えた記録はこの端末に残っています。':''}<div style="margin-top:8px"><button data-a="resend">もう一度つなぐ</button></div></div>`:'';
+function render(){
+  const st=view=='study';$('#study').hidden=!st;$('#main').hidden=st;$('#nav').hidden=st;
+  document.querySelectorAll('#nav button').forEach(b=>b.dataset.v==view?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
+  if(st)return drawStudy();
+  $('#main').innerHTML=({home:home,add:add,list:list})[view]();
+  if(view=='list')rows();
+}
+function home(){
+  const conf=API.get()?.url?.match(/\/s\/([^/]+)/)?.[1]?.slice(0,10),re=`<p class="sub" style="text-align:center">${waiting()?'スプレッドシートに保存しています…':loaded?'スプレッドシートに保存済み':''}</p><button class="relink" data-a="relink">つなぎ直す（今の接続先: ${esc(conf||'なし')}…）</button>`;
+  if(!words.length&&!loaded)return`<div class="in"><section class="card"><p>${netErr?'':'単語を読み込んでいます…'}</p>${note()}</section>${re}</div>`;
+  if(!words.length)return`<div class="in"><section class="card"><h1>まだ単語がありません</h1><p>単語帳の写真を、Claude の単語アプリのチャットに送ると、ここに単語が入ります。</p>${note()}<button class="go" data-a="go" data-v="add">単語を増やす</button></section><section class="card"><p>先に動きだけ見たいときは、見本で試せます。見本は単語帳の中身ではなく、記録も残りません。</p><button data-a="demo">見本10語で試す</button></section>${re}</div>`;
+  const P=plan(),n=P.all.length,T=today(),k=dir;
+  const nextDay=Math.min(...words.map(w=>w[k]&&w[k].d>T?w[k].d:1e9));
+  const c=[['まだ',0],['覚えかけ',0],['定着中',0],['定着',0]];for(const w of words){const p=w[k];c[!p?0:p.l<2?1:p.l<4?2:3][1]++}
+  const locked=k=='b'&&!words.some(w=>w.f&&!w.f.m);
+  return`<div class="in"><section class="card"><div class="tabs"><button data-a="dir" data-v="f" aria-pressed="${k=='f'}">英語 → 意味</button><button data-a="dir" data-v="b" aria-pressed="${k=='b'}">意味 → スペル</button></div>
+  ${n?`<div class="n">${n}<small>語</small></div><p>今日の残り（復習 ${P.rev}語、新しい単語 ${P.nw}語）${P.round>1?`。次は${P.round}周目`:''}</p><button class="go" data-a="start">${P.done||P.round>1?'続きから':'始める'}</button>`
+   :locked?'<h1>先に英語 → 意味から</h1><p>一度覚えた単語が、ここにスペルの問題として出ます。</p>'
+   :`<h1>今日の分は終わり</h1><p>${P.done?`${P.done}語を覚えました。`:''}${nextDay<1e9?`次の復習は${nextDay-T==1?'明日':nextDay-T+'日後'}です。`:''}</p>${P.more?`<button class="go" data-a="extra">新しい単語をあと${Math.min(P.more,set.perDay)}語やる</button>`:'<button class="go" data-a="go" data-v="add">単語を増やす</button>'}`}
+  </section>${note()}<section class="card"><h2>取り込んだ ${words.length}語の進み具合</h2><div class="bars">${c.map(([t,v])=>`<div><span>${t}</span><span><i style="width:${v/words.length*100}%"></i></span><b>${v}</b></div>`).join('')}</div></section>
+  <section class="card"><h2><label for="perDay">1日の新しい単語</label></h2><div class="row"><input class="num" id="perDay" type="number" inputmode="numeric" min="1" max="500" value="${set.perDay}"><span>語</span></div>
+  <p class="sub" style="margin-top:10px">復習はこの数とは別に出ます。すぐ分かった単語は3日後、7日後、14日後、30日後、60日後、120日後と間をあけ、覚えてなかった単語は翌日にもう一度出ます。日付は朝4時に変わります。</p></section>${re}</div>`;
+}
+function drawStudy(){
+  const el=$('#study'),P=plan(),w=byId.get(cur),tot=P.done+P.all.length;
+  const top=`<div class="top"><button data-a="${demo?'demoEnd':'close'}">${demo?'見本を終わる':'閉じる'}</button><b>${w?`${P.round}周目　残り${P.queue.length}語`:''}</b><button data-a="undo" ${undo?'':'disabled'}>1つ戻す</button></div><div class="prog"><i style="width:${tot?P.done/tot*100:0}%"></i></div>`;
+  if(!w){el.innerHTML=top+`<div class="in" style="width:100%"><section class="card"><h1>${P.done}語、全部覚えました</h1><p>${demo?'本番では、覚えた単語が数日後にまた出ます。':'覚えた単語は、数日後にまた出ます。'}</p><button class="go" data-a="${demo?'demoEnd':'close'}">${demo?'見本を終わる':'終わる'}</button></section></div>`;return}
+  const f=dir=='f',say=speechSynthesisOK?'<button data-a="say">発音を聞く</button>':'';
+  const same=typed.trim().toLowerCase()==w.en.trim().toLowerCase();
+  const pos=w.pos?`<div class="sub">${esc(w.pos)}</div>`:'';
+  el.innerHTML=top+`<div class="q">${f?`<div class="en" lang="en">${esc(w.en)}</div>${pos}`:`<div class="jq">${esc(w.ja)}</div>${pos}<form class="try" id="tryf"><input id="spell" lang="en" aria-label="スペルを入力" placeholder="スペルを入力（なしでもOK）" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="done" value="${esc(typed)}" ${flipped?'readonly':''}></form>`}</div>
+  <div class="a ${flipped?'off':''}"><div class="ans" ${flipped?'':'aria-hidden="true" style="visibility:hidden"'}>${f?`<div class="m">${esc(w.ja)}</div>`:`${typed.trim()?`<p class="${same?'good':'flag'}">${same?'スペル正解':'入力したスペルは違います'}</p>`:''}<div class="en" lang="en">${esc(w.en)}</div>`}
+  <div class="row">${w.pron?`<span>${esc(w.pron)}</span>`:''}${say}</div>${w.ex?`<div class="ex" lang="en">${esc(w.ex)}</div>`:''}${w.exja?`<div class="sub">${esc(w.exja)}</div>`:''}${w.note?`<p style="margin-top:12px">${esc(w.note)}</p>`:''}${w.unsure?'<p class="flag">読み取りに自信がない単語です。単語一覧で直せます。</p>':''}</div>
+  <button class="sheet" data-a="flip" ${flipped?'tabindex="-1"':''}>${f?'意味':'スペル'}を思い出したらタップ</button></div>
+  <div class="act"><button class="no" data-a="no" ${flipped?'':'disabled'}>覚えてない</button><button class="yes" data-a="yes" ${flipped?'':'disabled'}>覚えてる</button></div>`;
+}
+const speechSynthesisOK='speechSynthesis'in window;
+function flip(){
+  if(flipped||!cur)return;typed=$('#spell')?.value||'';document.activeElement?.blur?.();
+  // いったん赤シートをかけたまま答えを入れ、次の描画でずらす
+  flipped=true;drawStudy();const a=$('#study .a');a.classList.remove('off');a.offsetHeight;a.classList.add('off');
+}
+
+/* ----- 取り込み ----- */
+function add(){
+  return`<div class="in"><section class="card"><h1>単語を増やす</h1><p>続きのページの写真を、Claude の単語アプリのチャットに送ってください。読み取った単語がスプレッドシートに入り、この画面にも出ます。</p><button class="go" data-a="resend">新しい単語を読み込む</button></section>${note()}
+  <div id="jobs">${jobs.map(jobHtml).join('')}</div>
+  <section class="card"><h2><label for="paste">自分で表を貼り付ける</label></h2><p class="sub">スプレッドシートの表か CSV を貼れます。列は 番号・単語・発音・品詞・意味・例文・例文の訳・メモ の順です。</p><textarea id="paste" rows="3"></textarea><button data-a="paste" style="margin-top:8px">この表を取り込む</button></section></div>`;
+}
+const jobHtml=(j,i)=>`<div class="job card"><div class="row"><b>${esc(j.name)}</b><span class="${j.s=='err'?'flag':'sub'}">${({done:`${j.ids?.length||0}語を追加`,err:'取り込めませんでした',gone:'取り消しました'})[j.s]}</span></div>
+ ${j.s=='err'?`<p>${esc(j.msg)}</p>`:''}
+ ${j.s=='done'?`${j.dup?`<p class="sub">すでにある${j.dup}語は飛ばしました。</p>`:''}${j.ids.map(id=>byId.get(id)).filter(Boolean).map(rowHtml).join('')}${j.ids.length?`<button data-a="drop" data-i="${i}" style="margin-top:10px">この取り込みを取り消す</button>`:''}`:''}</div>`;
+const drawJobs=()=>{const e=$('#jobs');if(e)e.innerHTML=jobs.map(jobHtml).join('')};
+const norm=s=>s.toLowerCase().replace(/\s+/g,' ').trim();
+function addWords(src,j){               // 同じ単語(番号も同じか、番号なし)は二重に入れない
+  const t=(v,n)=>(typeof v=='string'||typeof v=='number')?String(v).trim().slice(0,n):'',at=Date.now(),id='w'+at.toString(36)+Math.random().toString(36).slice(2,6),have=words.map(x=>[norm(x.en),x.no]);
+  j.ids=[];j.dup=0;
+  src.forEach((x,i)=>{
+    const en=t(x?.en,80);if(!/[a-z]/i.test(en))return;
+    const no=Number.isInteger(+x.no)&&+x.no>0?+x.no:null,e=norm(en);
+    if(have.some(h=>h[0]==e&&(!h[1]||!no||h[1]==no))){j.dup++;return}
+    have.push([e,no]);const ja=t(x.ja,400),k=id+'_'+i;
+    saveWord({id:k,en,ja,no,i,at,pron:t(x.pron,80),pos:t(x.pos,40),ex:t(x.ex,500),exja:t(x.exja,500),note:t(x.note,500),unsure:x.unsure===true||!ja,del:false});j.ids.push(k);
+  });
+  if(j.ids.length)done();
+  if(j.ids.length||j.dup){j.s='done'}else{j.s='err';j.msg='単語が見つかりませんでした。列の順番を確かめてください。'}
+}
+function table(s){                      // CSV(引用符つき)とタブ区切りの両方を読む
+  const sep=s.includes('\t')?'\t':',',out=[];let r=[],c='',in_=false;
+  for(let i=0;i<s.length;i++){const ch=s[i];
+    if(in_){if(ch=='"'){if(s[i+1]=='"'){c+='"';i++}else in_=false}else c+=ch}
+    else if(ch=='"'&&!c)in_=true;else if(ch==sep){r.push(c);c=''}else if(ch=='\n'){r.push(c);out.push(r);r=[];c=''}else if(ch!='\r')c+=ch}
+  r.push(c);out.push(r);
+  return out.filter(x=>x.length>1).map(([no,en,pron,pos,ja,ex,exja,note])=>({no,en,pron,pos,ja,ex,exja,note}));
+}
+/* ----- 一覧 ----- */
+function list(){return`<div class="in"><section class="card"><h1>単語一覧</h1>${note()}<div class="row" style="margin:12px 0"><input id="find" type="search" placeholder="英語・意味・番号で探す" aria-label="単語を探す" value="${esc(q)}" style="flex:1 1 220px"><button data-a="only" aria-pressed="${only}">${only?'すべて表示':'要確認だけ'}</button><button data-a="csv">CSVをコピー</button></div><div id="rows"></div></section></div>`}
+const lab=p=>!p?'まだ':p.m||p.d<=today()?'今日出る':`${p.d-today()}日後`;
+const rowHtml=w=>`<button class="w" data-a="edit" data-id="${esc(w.id)}"><b lang="en">${w.no?esc(w.no)+'　':''}${esc(w.en)}</b><span class="${w.unsure?'flag':''}">${w.unsure?'要確認':lab(w.f)}</span><span class="ja">${esc(w.ja)||'（意味が読めていません）'}</span></button>`;
+function rows(){
+  const e=$('#rows');if(!e)return;const s=norm(q),r=words.filter(w=>(!only||w.unsure)&&(!s||norm(w.en).includes(s)||w.ja.includes(q.trim())||String(w.no||'')==s));
+  e.innerHTML=`<p class="sub">${r.length}語</p>`+(r.length?r.slice(0,shown).map(rowHtml).join('')+(r.length>shown?'<button data-a="more" style="margin-top:14px">もっと見る</button>':''):`<p>${words.length?'当てはまる単語はありません。':'まだ単語がありません。'}</p>`);
+}
+const F=[['en','英語'],['ja','意味'],['pos','品詞'],['pron','発音'],['ex','例文'],['exja','例文の訳'],['note','メモ'],['no','番号']];
+function edit(id){const w=byId.get(id);if(!w)return;const d=$('#dlg');d.dataset.id=id;
+  d.innerHTML=`<form id="ed"><h2 style="margin-top:0">単語を直す</h2>${F.map(([k,t])=>`<label class="f">${t}${/ex|note|ja/.test(k)?`<textarea id="e-${k}" rows="2">${esc(w[k])}</textarea>`:`<input id="e-${k}" value="${esc(w[k])}" ${k=='no'?'inputmode="numeric"':''}>`}</label>`).join('')}<div class="row"><button class="yes" type="submit">保存</button><button type="button" data-a="shut">やめる</button><button type="button" data-a="del" class="flag" style="margin-left:auto">削除</button></div></form>`;d.showModal()}
+const after=()=>{$('#dlg').close();if(view=='list')rows();else drawJobs()};
+
+/* ----- 操作 ----- */
+const DEMO=[['apple','りんご'],['window','窓'],['river','川'],['borrow','借りる'],['quiet','静かな'],['bridge','橋'],['forget','忘れる'],['kitchen','台所'],['heavy','重い'],['ticket','切符']];
+const go=v=>{$('#toast').hidden=true;view=v;render();$('#main').scrollTop=0};
+const A={
+  go:b=>go(b.dataset.v),dir:b=>{dir=b.dataset.v;render()},
+  start(){view='study';undo=null;lastRound=plan().round;render();next()},close:()=>go('home'),
+  demo(){demo=DEMO.map(([en,ja],i)=>({id:'d'+i,en,ja,i,ex:'',f:null,b:null}));dir='f';rebuild();A.start()},
+  demoEnd(){demo=null;rebuild();go('home')},
+  flip,yes:()=>answer(true),no:()=>answer(false),
+  undo(){if(!undo)return;const w=byId.get(undo.id),u=undo;undo=null;if(!w)return drawStudy();put(w,u.k,u.p);next(u.id);flip()},
+  say(){const w=byId.get(cur);speechSynthesis.cancel();speechSynthesis.speak(Object.assign(new SpeechSynthesisUtterance(w.en),{lang:'en-GB',rate:.9}))},
+  relink:()=>showConnect(),async resend(){const n=words.length;toast('読み込んでいます');await pull();if(view!='study')render();if(!netErr)toast(words.length>n?`${words.length-n}語増えました`:'最新の状態です')},
+  paste(){const e=$('#paste'),r=table(e.value);if(!r.length)return toast('表が見つかりません');const j={name:'貼り付けた表'};addWords(r,j);jobs.unshift(j);e.value='';drawJobs();$('#main').scrollTop=0;toast(`${j.ids.length}語を追加しました`)},
+  extra(){const T=today(),n=set.extra?.[dir]?.day==T?set.extra[dir].n:0;saveSet({extra:{[dir]:{day:T,n:n+set.perDay}}});
+    // 目標数を途中で変えた日も、必ず新しい単語が出るまで足す
+    if(!plan().nw){const s=words.filter(w=>w[dir]?.n==T).length;saveSet({extra:{[dir]:{day:T,n:s}}})}A.start()},
+  drop(b){const j=jobs[b.dataset.i];if(!b.dataset.sure){b.dataset.sure=1;b.textContent='本当に取り消す（もう一度タップ）';return}for(const id of j.ids){const w=byId.get(id);if(w)saveWord({...w,del:true})}done();j.s='gone';drawJobs()},
+  only(){only=!only;shown=100;render()},more(){shown+=100;rows()},edit:b=>edit(b.dataset.id),shut:()=>$('#dlg').close(),
+  del(b){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='本当に削除';return}const w=byId.get($('#dlg').dataset.id);if(w){saveWord({...w,del:true});done()}after()},
+  async csv(){const c=v=>`"${String(v??'').replace(/"/g,'""')}"`,s=[['番号','単語','発音','品詞','意味','例文','例文の訳','メモ'],...words.map(w=>[w.no,w.en,w.pron,w.pos,w.ja,w.ex,w.exja,w.note])].map(r=>r.map(c).join(',')).join('\n');try{await navigator.clipboard.writeText(s);toast(`${words.length}語をコピーしました`)}catch{toast('コピーできませんでした')}}
+};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&!b.disabled)A[b.dataset.a]?.(b)});
+document.addEventListener('input',e=>{if(e.target.id=='find'){q=e.target.value;shown=100;rows()}if(e.target.id=='spell')typed=e.target.value});
+document.addEventListener('change',e=>{
+  if(e.target.id=='perDay'){const n=Math.round(+e.target.value);if(n>=1&&n<=500)saveSet({perDay:n});render()}
+});
+document.addEventListener('submit',e=>{e.preventDefault();
+  if(e.target.id=='tryf')flip();
+  if(e.target.id=='cf')connect();
+  if(e.target.id=='ed'){const w=byId.get($('#dlg').dataset.id),x={unsure:false};for(const[k]of F)x[k]=$('#e-'+k).value.trim();x.no=+x.no>0&&Number.isInteger(+x.no)?+x.no:null;if(!x.en)return;if(w){saveWord({...w,...x});done()}after()}});
+document.addEventListener('keydown',e=>{if(view!='study'||e.repeat||e.metaKey||e.ctrlKey||e.isComposing||(e.target.id=='spell'&&!flipped))return;
+  if(!flipped&&(e.key==' '||e.key=='Enter')&&cur){if(e.target.closest?.('.top'))return;e.preventDefault();flip()}
+  else if(flipped&&e.key=='ArrowRight')answer(true);else if(flipped&&e.key=='ArrowLeft')answer(false)});
+
+/* ----- 起動 ----- */
+function changed(){rebuild();if(demo)return;if(view=='home')render();else if(view=='list')rows();else if(view=='study'&&(!byId.has(cur)||(!flipped&&!typed&&plan().queue[0]?.id!=cur&&!undo)))next()}
+function showConnect(msg){
+  $('.connect')?.remove();const c=API.get()||{},b=document.createElement('div');b.className='connect';
+  b.innerHTML=`<form class="card" id="cf"><h1>スプレッドシートとつなぐ</h1><p class="sub">スプレッドシートの「単語帳」メニュー →「スマホ・PCをつなぐ」に出るURLと合言葉を貼ってください。この端末では最初の1回だけです。</p>
+  <label class="f">URL（/exec で終わるもの）<input id="cUrl" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(c.url)}"></label><label class="f">合言葉<input id="cKey" type="password" autocomplete="off" value="${esc(c.key)}"></label>
+  <p class="flag" id="cErr" role="alert">${esc(msg)}</p><button class="go" id="cGo">つなぐ</button><div class="row" style="margin-top:10px">${loaded?'<button type="button" data-a="shutC">閉じる</button>':''}<button type="button" data-a="demo">見本10語で試す</button></div></form>`;
+  document.body.append(b);
+}
+A.shutC=()=>$('.connect')?.remove();
+{const d=A.demo,e=A.demoEnd;A.demo=()=>{A.shutC();d()};A.demoEnd=()=>{e();if(!API.get())showConnect()}}
+async function connect(){
+  const c={url:$('#cUrl').value.trim(),key:$('#cKey').value.trim()},er=$('#cErr'),old=API.get();
+  if(!/^https:\/\/script\.google\.com\/.+\/exec$/.test(c.url))return er.textContent='URLは https://script.google.com/ で始まり /exec で終わるものを貼ってください';
+  if(!c.key)return er.textContent='合言葉を入れてください';
+  if(old&&old.url!=c.url&&waiting())return er.textContent='今の接続先に送れていない記録があります。先に「もう一度つなぐ」で送ってください。';
+  $('#cGo').disabled=true;er.textContent='確認しています…';
+  try{await callApi(c,'load',[])}catch(e){$('#cGo').disabled=false;er.textContent=errMsg(e);return}
+  if(old&&old.url!=c.url)D=empty();
+  API.set(c);A.shutC();await pull();if(view!='study')render();
+}
+const h=new URLSearchParams(location.hash.slice(1)); // 「1タップでつなぐリンク」。合言葉をURLに残さない
+if(h.get('url')&&h.get('key')){history.replaceState(null,'',location.pathname);const old=API.get(),n={url:h.get('url').trim(),key:h.get('key').trim()};
+  if(/^https:\/\/script\.google\.com\/.+\/exec$/.test(n.url)&&(!old||old.url==n.url))API.set(n);else setTimeout(()=>{showConnect('前と違う接続先です。確かめてから「つなぐ」を押してください。');$('#cUrl').value=n.url;$('#cKey').value=n.key})}
+rebuild();render();if(API.get())pull();else showConnect();
+addEventListener('online',()=>pull());
+document.addEventListener('visibilitychange',()=>{if(document.hidden){keep();send()}else pull()});
+if('serviceWorker'in navigator&&location.protocol=='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script></body></html>
