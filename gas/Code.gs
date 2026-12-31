@@ -1,6 +1,7 @@
 // 単語帳 サーバー側(Googleスプレッドシートに付けるApps Script)
 // データの本体はこのスプレッドシート。画面(app/)はここを読み書きするだけ。
 // 家計簿と同じ作り: 合言葉つきのAPIだけを外に出し、合言葉はシートに書かずスクリプトのプロパティにしまう。
+/** @OnlyCurrentDoc この表だけを読み書きする(ほかのスプレッドシートの許可は求めない) */
 
 const SHEET_WORD = '単語', SHEET_REC = '記録', SHEET_SET = '設定';
 const WORD_HEADERS = ['ID', '番号', '単語', '発音', '品詞', '意味', '例文', '例文の訳', 'メモ', '要確認', '取り込み', '順', '削除', '更新'];
@@ -142,11 +143,8 @@ function setup() {
   ['シート1', 'Sheet1'].forEach(n => { const s = ss.getSheetByName(n); if (s && s.getLastRow() === 0) ss.deleteSheet(s); });
 }
 function showConnectInfo_() {
-  const h = s => String(s).replace(/[&<>"]/g, c => '&#' + c.charCodeAt(0) + ';');
-  const s = settings_(), url = String(s['APIのURL'] || ScriptApp.getService().getUrl() || '(まだデプロイされていません)'), key = apiKey_(), page = String(s['画面のURL'] || '');
+  const s = settings_(), url = String(s['APIのURL'] || '(設定シートの「APIのURL」が空です)'), key = apiKey_(), page = String(s['画面のURL'] || '');
   const link = page ? page.replace(/#.*$/, '') + '#url=' + encodeURIComponent(url) + '&key=' + encodeURIComponent(key) : '';
-  const box = (t, v) => '<p><b>' + t + '</b><br><textarea readonly style="width:100%;height:60px" onclick="this.select()">' + h(v) + '</textarea></p>';
-  SpreadsheetApp.getUi().showModalDialog(HtmlService.createHtmlOutput('<div style="font:14px sans-serif;line-height:1.6"><p>単語帳の画面を初めて開いたときに、下の2つを貼ってください。</p>' +
-    box('URL', url) + box('合言葉', key) + (link ? box('1タップでつなぐリンク(自分のスマホで開く)', link) : '') +
-    '<p style="color:#888">合言葉とリンクは人に見せないでください。URLの最後が /exec になっていればOKです。</p></div>').setWidth(460).setHeight(link ? 470 : 370), 'スマホ・PCをつなぐ');
+  const ui = SpreadsheetApp.getUi();
+  ui.alert('スマホ・PCをつなぐ', (link ? '1タップでつなぐリンク(自分のスマホで開く)\n' + link + '\n\n' : '') + 'URL\n' + url + '\n\n合言葉\n' + key + '\n\n合言葉とリンクは人に見せないでください。', ui.ButtonSet.OK);
 }
