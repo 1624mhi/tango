@@ -59,6 +59,8 @@ dialog{border:0;border-radius:16px;background:var(--card);color:var(--ink);width
 label.f{display:block;font-size:13px;color:var(--quiet);margin-bottom:10px}label.f>*{color:var(--ink);display:block}
 .connect{position:fixed;inset:0;background:var(--bg);z-index:50;display:flex;align-items:center;justify-content:center;padding:16px}.connect .card{max-width:460px;width:100%}
 .relink{display:block;margin:0 auto;background:none;color:var(--quiet);font-size:12px;text-decoration:underline}
+/* Netlify の右下の表示(高さ64px)とボタンが重ならないように空ける */
+body:has(#nl-badge-frame) .act{padding-bottom:calc(68px + env(safe-area-inset-bottom))}body:has(#nl-badge-frame) .in{padding-bottom:88px}
 @media(max-height:520px){.act button{min-height:48px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style></head><body>
@@ -293,15 +295,16 @@ document.addEventListener('keydown',e=>{if(view!='study'||e.repeat||e.metaKey||e
 function changed(){rebuild();if(demo)return;if(view=='home')render();else if(view=='list')rows();else if(view=='study'&&(!byId.has(cur)||(!flipped&&!typed&&plan().queue[0]?.id!=cur&&!undo)))next()}
 function showConnect(msg){
   $('.connect')?.remove();const c=API.get()||{},b=document.createElement('div');b.className='connect';
-  b.innerHTML=`<form class="card" id="cf"><h1>スプレッドシートとつなぐ</h1><p class="sub">スプレッドシートの「単語帳」メニュー →「スマホ・PCをつなぐ」に出るURLと合言葉を貼ってください。この端末では最初の1回だけです。</p>
-  <label class="f">URL（/exec で終わるもの）<input id="cUrl" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(c.url)}"></label><label class="f">合言葉<input id="cKey" type="password" autocomplete="off" value="${esc(c.key)}"></label>
+  b.innerHTML=`<form class="card" id="cf"><h1>スプレッドシートとつなぐ</h1><p class="sub">スプレッドシートの「単語帳」メニュー →「スマホ・PCをつなぐ」に出るリンクを上の欄に貼ってください（URLと合言葉を別々に貼ってもつながります）。この端末では最初の1回だけです。</p>
+  <label class="f">URL、またはつなぐリンク<input id="cUrl" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(c.url)}"></label><label class="f">合言葉<input id="cKey" type="password" autocomplete="off" value="${esc(c.key)}"></label>
   <p class="flag" id="cErr" role="alert">${esc(msg)}</p><button class="go" id="cGo">つなぐ</button><div class="row" style="margin-top:10px">${loaded?'<button type="button" data-a="shutC">閉じる</button>':''}<button type="button" data-a="demo">見本10語で試す</button></div></form>`;
   document.body.append(b);
 }
 A.shutC=()=>$('.connect')?.remove();
 {const d=A.demo,e=A.demoEnd;A.demo=()=>{A.shutC();d()};A.demoEnd=()=>{e();if(!API.get())showConnect()}}
 async function connect(){
-  const c={url:$('#cUrl').value.trim(),key:$('#cKey').value.trim()},er=$('#cErr'),old=API.get();
+  const c={url:$('#cUrl').value.trim(),key:$('#cKey').value.trim()},er=$('#cErr'),old=API.get(),l=new URLSearchParams(c.url.split('#')[1]||''); // つなぐリンクをそのまま貼ってもよい
+  if(l.get('url')&&l.get('key')){c.url=l.get('url');c.key=l.get('key')}
   if(!/^https:\/\/script\.google\.com\/.+\/exec$/.test(c.url))return er.textContent='URLは https://script.google.com/ で始まり /exec で終わるものを貼ってください';
   if(!c.key)return er.textContent='合言葉を入れてください';
   if(old&&old.url!=c.url&&waiting())return er.textContent='今の接続先に送れていない記録があります。先に「もう一度つなぐ」で送ってください。';
