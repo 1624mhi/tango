@@ -135,6 +135,10 @@ function rebuild(){
 }
 
 /* ----- 今日出す単語：周回は「今日まちがえた回数+1」で決まる ----- */
+// 並びは日付・向き・周回ごとに混ぜる。乱数でなく計算で決めるので、途中で閉じても、スマホと PC でも同じ並びになる
+function mix(s){let h=2166136261;for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619);h=Math.imul(h^h>>>16,2246822507);h=Math.imul(h^h>>>13,3266489909);return(h^h>>>16)>>>0}
+// 入っている番号を「1〜400番、441〜480番」の形にする
+function span(){const a=[...new Set(words.map(w=>+w.no).filter(x=>x>0))].sort((x,y)=>x-y),r=[];for(const x of a){const e=r[r.length-1];if(e&&x==e[1]+1)e[1]=x;else r.push([x,x])}return r.map(([x,y])=>x==y?`${x}番`:`${x}〜${y}番`).join('、')}
 function plan(k=dir,T=today()){
   const rev=[],fresh=[];let started=0,done=0;
   for(const w of words){const p=w[k];
@@ -146,7 +150,7 @@ function plan(k=dir,T=today()){
   const nw=fresh.slice(0,Math.max(0,(demo?99:set.perDay)+extra-started));
   const rd=w=>w[k]&&w[k].t==T?w[k].m+1:1;
   const all=[...rev,...nw],round=all.length?Math.min(...all.map(rd)):0;
-  return{all,round,queue:all.filter(w=>rd(w)==round).sort((x,y)=>(round>1?0:(x[k]?0:1)-(y[k]?0:1))),rev:rev.length,nw:nw.length,done,more:fresh.length-nw.length};
+  return{all,round,queue:all.filter(w=>rd(w)==round).map(w=>[round>1||w[k]?0:1,mix([T,k,round,w.id].join()),w]).sort((x,y)=>x[0]-y[0]||x[1]-y[1]).map(x=>x[2]),rev:rev.length,nw:nw.length,done,more:fresh.length-nw.length};
 }
 function grade(p,ok,T=today()){
   const n=p?.n??T;
@@ -188,7 +192,7 @@ function home(){
   ${n?`<div class="n">${n}<small>語</small></div><p>今日の残り（復習 ${P.rev}語、新しい単語 ${P.nw}語）${P.round>1?`。次は${P.round}周目`:''}</p><button class="go" data-a="start">${P.done||P.round>1?'続きから':'始める'}</button>`
    :locked?'<h1>先に英語 → 意味から</h1><p>一度覚えた単語が、ここにスペルの問題として出ます。</p>'
    :`<h1>今日の分は終わり</h1><p>${P.done?`${P.done}語を覚えました。`:''}${nextDay<1e9?`次の復習は${nextDay-T==1?'明日':nextDay-T+'日後'}です。`:''}</p>${P.more?`<button class="go" data-a="extra">新しい単語をあと${Math.min(P.more,set.perDay)}語やる</button>`:'<button class="go" data-a="go" data-v="add">単語を増やす</button>'}`}
-  </section>${note()}<section class="card"><h2>取り込んだ ${words.length}語の進み具合</h2><div class="bars">${c.map(([t,v])=>`<div><span>${t}</span><span><i style="width:${v/words.length*100}%"></i></span><b>${v}</b></div>`).join('')}</div></section>
+  </section>${note()}<section class="card">${span()?`<h2>登録済みの単語</h2><p style="margin-bottom:14px"><b>${span()}</b>まで入っています</p>`:''}<h2>取り込んだ ${words.length}語の進み具合</h2><div class="bars">${c.map(([t,v])=>`<div><span>${t}</span><span><i style="width:${v/words.length*100}%"></i></span><b>${v}</b></div>`).join('')}</div></section>
   <section class="card"><h2><label for="perDay">1日の新しい単語</label></h2><div class="row"><input class="num" id="perDay" type="number" inputmode="numeric" min="1" max="500" value="${set.perDay}"><span>語</span></div>
   <p class="sub" style="margin-top:10px">復習はこの数とは別に出ます。すぐ分かった単語は3日後、7日後、14日後、30日後、60日後、120日後と間をあけ、覚えてなかった単語は翌日にもう一度出ます。日付は朝4時に変わります。</p></section>${re}</div>`;
 }
